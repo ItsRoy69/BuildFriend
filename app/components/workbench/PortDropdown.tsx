@@ -22,12 +22,10 @@ export const PortDropdown = memo(
   }: PortDropdownProps) => {
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // sort previews, preserving original index
     const sortedPreviews = previews
       .map((previewInfo, index) => ({ ...previewInfo, index }))
       .sort((a, b) => a.port - b.port);
 
-    // close dropdown if user clicks outside
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
         if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {

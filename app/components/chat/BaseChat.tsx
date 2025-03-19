@@ -8,7 +8,7 @@ import { classNames } from '~/utils/classNames';
 import { Messages } from './Messages.client';
 import { SendButton } from './SendButton.client';
 import { Paperclip } from 'lucide-react';
-import { extractTextFromImage } from '~/utils/imageProcessing';
+import { extractTextFromImage, extractVisualElements } from '~/utils/imageProcessing';
 
 import styles from './BaseChat.module.scss';
 
@@ -62,16 +62,50 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
     const TEXTAREA_MAX_HEIGHT = chatStarted ? 400 : 200;
     const [uploadedImage, setUploadedImage] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+
+    const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (file) {
         setUploadedImage(file);
-        const extractedText = await extractTextFromImage(file);
-        if (extractedText) {
-          // Use the extracted text to generate code
-          sendMessage?.(event as React.UIEvent<Element>, extractedText);
+      }
+    };
+
+    const handleSendMessage = async (event: React.UIEvent) => {
+      let messageContent = input;
+
+      if (uploadedImage) {
+        const text = await extractTextFromImage(uploadedImage);
+        const visualElements = await extractVisualElements(uploadedImage);
+        if (text || visualElements) {
+          const code = generateCodeFromVisualElements(visualElements);
+          messageContent = code || text || input;
         }
       }
+
+      sendMessage?.(event, messageContent);
+      setUploadedImage(null);
+    };
+
+    const generateCodeFromVisualElements = (elements: any): string => {
+      return elements
+        .map((element: any) => {
+          if (element.type === 'shape') {
+            return `
+              <div style="
+                position: absolute;
+                left: ${element.x}px;
+                top: ${element.y}px;
+                width: ${element.width}px;
+                height: ${element.height}px;
+                border: 2px solid black;
+              ">
+                <!-- Detected shape -->
+              </div>
+            `;
+          }
+          return '';
+        })
+        .join('\n');
     };
 
     return (
@@ -92,7 +126,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                   You think
                 </h1>
                 <p className="mb-4 text-center text-bolt-elements-textSecondary">
-                Instantly bring concepts to life or refine your existing projects with ease.
+                  Instantly bring concepts to life or refine your existing projects with ease.
                 </p>
               </div>
             )}
@@ -131,10 +165,8 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                         if (event.shiftKey) {
                           return;
                         }
-
                         event.preventDefault();
-
-                        sendMessage?.(event);
+                        handleSendMessage(event);
                       }
                     }}
                     value={input}
@@ -145,21 +177,34 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                       minHeight: TEXTAREA_MIN_HEIGHT,
                       maxHeight: TEXTAREA_MAX_HEIGHT,
                     }}
-                    placeholder="How can BuildFriend help you today?"
+                    placeholder={uploadedImage ? "Add commands for the uploaded image..." : "How can BuildFriend help you today?"}
                     translate="no"
                   />
+                  {uploadedImage && (
+                    <div className="px-4 pb-2 text-sm text-bolt-elements-textSecondary flex items-center">
+                      <span className="i-lucide:image mr-2"></span>
+                      <span>Image uploaded: {uploadedImage.name}</span>
+                      <button
+                        className="ml-2 text-bolt-elements-textTertiary hover:text-bolt-elements-textSecondary"
+                        onClick={() => {
+                          setUploadedImage(null);
+                        }}
+                      >
+                        <span className="i-lucide:x"></span>
+                      </button>
+                    </div>
+                  )}
                   <ClientOnly>
                     {() => (
                       <SendButton
-                        show={input.length > 0 || isStreaming}
+                        show={(input.length > 0 || uploadedImage !== null) || isStreaming}
                         isStreaming={isStreaming}
                         onClick={(event) => {
                           if (isStreaming) {
                             handleStop?.();
                             return;
                           }
-
-                          sendMessage?.(event);
+                          handleSendMessage(event);
                         }}
                       />
                     )}
@@ -191,10 +236,11 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
 
                       <IconButton
                         onClick={() => {
-                          // Trigger the hidden file input when Paperclip is clicked
                           fileInputRef.current?.click();
                         }}
-                        className="rounded-full"
+                        className={classNames("rounded-full", {
+                          "text-bolt-elements-item-contentAccent": uploadedImage !== null,
+                        })}
                         title="Upload image"
                       >
                         <Paperclip className="h-5 w-5" />
@@ -205,7 +251,7 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                         ref={fileInputRef}
                         accept="image/*"
                         onChange={handleImageUpload}
-                        style={{ display: 'none' }} // Hide the input element
+                        style={{ display: 'none' }}
                       />
                     </div>
                     {input.length > 3 ? (
