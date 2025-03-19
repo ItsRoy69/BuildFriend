@@ -89,8 +89,8 @@ export const FileBreadcrumb = memo<FileBreadcrumbProps>(({ files, pathSegments =
                 <span
                   ref={(ref) => (segmentRefs.current[index] = ref)}
                   className={classNames('flex items-center gap-1.5 cursor-pointer shrink-0', {
-                    'text-buildfriend-elements-textTertiary hover:text-buildfriend-elements-textPrimary': !isActive,
-                    'text-buildfriend-elements-textPrimary underline': isActive,
+                    'text-bolt-elements-textTertiary hover:text-bolt-elements-textPrimary': !isActive,
+                    'text-bolt-elements-textPrimary underline': isActive,
                     'pr-4': isLast,
                   })}
                   onClick={() => handleSegmentClick(index)}

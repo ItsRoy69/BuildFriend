@@ -208,8 +208,8 @@ export const EditorPanel = memo(
                       className={classNames(
                         'flex items-center text-sm cursor-pointer gap-1.5 px-3 py-2 h-full whitespace-nowrap rounded-full',
                         {
-                          'bg-bolt-elements-terminals-buttonBackground text-buildfriend-elements-textPrimary': isActive,
-                          'bg-bolt-elements-background-depth-2 text-buildfriend-elements-textSecondary hover:bg-bolt-elements-terminals-buttonBackground':
+                          'bg-bolt-elements-terminals-buttonBackground text-bolt-elements-textPrimary': isActive,
+                          'bg-bolt-elements-background-depth-2 text-bolt-elements-textSecondary hover:bg-bolt-elements-terminals-buttonBackground':
                             !isActive,
                         },
                       )}

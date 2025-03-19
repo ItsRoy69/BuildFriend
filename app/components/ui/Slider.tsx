@@ -48,8 +48,8 @@ const SliderButton = memo(({ selected, children, setSelected }: SliderButtonProp
       className={classNames(
         'bg-transparent text-sm px-2.5 py-0.5 rounded-full relative',
         selected
-          ? 'text-buildfriend-elements-item-contentAccent'
-          : 'text-buildfriend-elements-item-contentDefault hover:text-buildfriend-elements-item-contentActive',
+          ? 'text-bolt-elements-item-contentAccent'
+          : 'text-bolt-elements-item-contentDefault hover:text-bolt-elements-item-contentActive',
       )}
     >
       <span className="relative z-10">{children}</span>
