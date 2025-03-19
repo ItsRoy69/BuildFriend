@@ -1,5 +1,5 @@
 import type { Message } from 'ai';
-import React, { type RefCallback } from 'react';
+import React, { type RefCallback, useState, useRef } from 'react';
 import { ClientOnly } from 'remix-utils/client-only';
 import { Menu } from '~/components/sidebar/Menu.client';
 import { IconButton } from '~/components/ui/IconButton';
@@ -8,6 +8,7 @@ import { classNames } from '~/utils/classNames';
 import { Messages } from './Messages.client';
 import { SendButton } from './SendButton.client';
 import { Paperclip } from 'lucide-react';
+import { extractTextFromImage } from '~/utils/imageProcessing';
 
 import styles from './BaseChat.module.scss';
 
@@ -59,6 +60,19 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
     ref,
   ) => {
     const TEXTAREA_MAX_HEIGHT = chatStarted ? 400 : 200;
+    const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        setUploadedImage(file);
+        const extractedText = await extractTextFromImage(file);
+        if (extractedText) {
+          // Use the extracted text to generate code
+          sendMessage?.(event as React.UIEvent<Element>, extractedText);
+        }
+      }
+    };
 
     return (
       <div
@@ -75,10 +89,10 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
             {!chatStarted && (
               <div id="intro" className="mt-[26vh] max-w-chat mx-auto">
                 <h1 className="text-5xl text-center font-bold text-bolt-elements-textPrimary mb-2">
-                  Where ideas begin
+                  You think
                 </h1>
                 <p className="mb-4 text-center text-bolt-elements-textSecondary">
-                  Bring ideas to life in seconds or get help on existing projects.
+                Instantly bring concepts to life or refine your existing projects with ease.
                 </p>
               </div>
             )}
@@ -177,14 +191,22 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
 
                       <IconButton
                         onClick={() => {
-                          console.log("Button clicked");
+                          // Trigger the hidden file input when Paperclip is clicked
+                          fileInputRef.current?.click();
                         }}
-                        
                         className="rounded-full"
+                        title="Upload image"
                       >
                         <Paperclip className="h-5 w-5" />
                       </IconButton>
 
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        style={{ display: 'none' }} // Hide the input element
+                      />
                     </div>
                     {input.length > 3 ? (
                       <div className="text-xs text-bolt-elements-textTertiary">
