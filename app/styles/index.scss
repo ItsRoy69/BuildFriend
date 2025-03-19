@@ -1,11 +1,13 @@
-@import './variables.scss';
-@import './z-index.scss';
-@import './animations.scss';
-@import './components/terminal.scss';
-@import './components/resize-handle.scss';
-@import './components/code.scss';
-@import './components/editor.scss';
-@import './components/toast.scss';
+@use './variables' as variables;
+@use './z-index' as zIndex;
+@use './animations' as animations;
+@use './components/terminal' as terminal;
+@use './components/resize-handle' as resizeHandle;
+@use './components/code' as code;
+@use './components/editor' as editor;
+@use './components/toast' as toast;
+
+$zIndexMax: 9999;  // Define a suitable z-index value
 
 html,
 body {
