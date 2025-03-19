@@ -1,0 +1,9 @@
+.actions .shiki {
+  background-color: var(--buildfriend-elements-actions-code-background) !important;
+}
+
+.shiki {
+  &:not(:has(.actions), .actions *) {
+    background-color: var(--buildfriend-elements-messages-code-background) !important;
+  }
+}
