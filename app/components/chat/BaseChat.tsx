@@ -7,6 +7,7 @@ import { Workbench } from '~/components/workbench/Workbench.client';
 import { classNames } from '~/utils/classNames';
 import { Messages } from './Messages.client';
 import { SendButton } from './SendButton.client';
+import { Paperclip } from 'lucide-react';
 
 import styles from './BaseChat.module.scss';
 
@@ -173,6 +174,17 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                           </>
                         )}
                       </IconButton>
+
+                      <IconButton
+                        onClick={() => {
+                          console.log("Button clicked");
+                        }}
+                        
+                        className="rounded-full"
+                      >
+                        <Paperclip className="h-5 w-5" />
+                      </IconButton>
+
                     </div>
                     {input.length > 3 ? (
                       <div className="text-xs text-bolt-elements-textTertiary">
