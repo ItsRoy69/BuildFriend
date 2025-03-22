@@ -8,7 +8,12 @@ import { classNames } from '~/utils/classNames';
 import { Messages } from './Messages.client';
 import { SendButton } from './SendButton.client';
 import { Paperclip } from 'lucide-react';
-import { extractTextFromImage, extractVisualElements } from '~/utils/imageProcessing';
+import {
+  extractTextFromImage,
+  extractVisualElements,
+  generateCodeFromVisualElements,
+  generateReactCodeFromVisualElements
+} from '~/utils/imageProcessing';
 
 import styles from './BaseChat.module.scss';
 
@@ -61,12 +66,20 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
   ) => {
     const TEXTAREA_MAX_HEIGHT = chatStarted ? 400 : 200;
     const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+    const [processingImage, setProcessingImage] = useState<boolean>(false);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (file) {
         setUploadedImage(file);
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          setImagePreview(e.target?.result as string);
+        };
+        reader.readAsDataURL(file);
       }
     };
 
@@ -74,38 +87,68 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
       let messageContent = input;
 
       if (uploadedImage) {
-        const text = await extractTextFromImage(uploadedImage);
-        const visualElements = await extractVisualElements(uploadedImage);
-        if (text || visualElements) {
-          const code = generateCodeFromVisualElements(visualElements);
-          messageContent = code || text || input;
+        setProcessingImage(true);
+
+        try {
+          const dimensions = await getImageDimensions(uploadedImage);
+
+          const extractedText = await extractTextFromImage(uploadedImage);
+
+          const visualElements = await extractVisualElements(uploadedImage);
+
+          let generatedCode = '';
+
+          if (visualElements && visualElements.length > 0) {
+            const inputLower = input.toLowerCase();
+
+            if (inputLower.includes('react')) {
+              generatedCode = generateReactCodeFromVisualElements(
+                visualElements,
+                dimensions.width,
+                dimensions.height
+              );
+            } else {
+              generatedCode = generateCodeFromVisualElements(
+                visualElements,
+                dimensions.width,
+                dimensions.height
+              );
+            }
+          }
+
+          if (generatedCode) {
+            messageContent = input ?
+              `${input}\n\nImage Analysis Result:\n\`\`\`\n${generatedCode}\n\`\`\`` :
+              `Generate code based on the uploaded UI image:\n\`\`\`\n${generatedCode}\n\`\`\``;
+          } else if (extractedText) {
+            messageContent = input ?
+              `${input}\n\nExtracted text from image:\n${extractedText}` :
+              `Extracted text from uploaded image:\n${extractedText}`;
+          } else {
+            messageContent = input || "Please analyze this uploaded image and suggest appropriate code.";
+          }
+        } catch (error) {
+          console.error("Error processing image:", error);
+          messageContent = input || "Please analyze this uploaded image. I was unable to pre-process it.";
+        } finally {
+          setProcessingImage(false);
         }
       }
 
       sendMessage?.(event, messageContent);
       setUploadedImage(null);
+      setImagePreview(null);
     };
 
-    const generateCodeFromVisualElements = (elements: any): string => {
-      return elements
-        .map((element: any) => {
-          if (element.type === 'shape') {
-            return `
-              <div style="
-                position: absolute;
-                left: ${element.x}px;
-                top: ${element.y}px;
-                width: ${element.width}px;
-                height: ${element.height}px;
-                border: 2px solid black;
-              ">
-                <!-- Detected shape -->
-              </div>
-            `;
-          }
-          return '';
-        })
-        .join('\n');
+    const getImageDimensions = (file: File): Promise<{ width: number, height: number }> => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          resolve({ width: img.width, height: img.height });
+          URL.revokeObjectURL(img.src);
+        };
+        img.src = URL.createObjectURL(file);
+      });
     };
 
     return (
@@ -157,6 +200,27 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                     'shadow-sm border border-bolt-elements-borderColor bg-bolt-elements-prompt-background backdrop-filter backdrop-blur-[8px] rounded-lg overflow-hidden',
                   )}
                 >
+                  {imagePreview && (
+                    <div className="px-4 pt-4">
+                      <div className="relative rounded-lg overflow-hidden" style={{ maxHeight: '200px' }}>
+                        <img
+                          src={imagePreview}
+                          alt="Preview"
+                          className="w-full object-contain"
+                          style={{ maxHeight: '200px' }}
+                        />
+                        <button
+                          className="absolute top-2 right-2 bg-gray-800 bg-opacity-70 text-white rounded-full p-1"
+                          onClick={() => {
+                            setUploadedImage(null);
+                            setImagePreview(null);
+                          }}
+                        >
+                          <span className="i-lucide:x h-4 w-4"></span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <textarea
                     ref={textareaRef}
                     className={`w-full pl-4 pt-4 pr-16 focus:outline-none resize-none text-md text-bolt-elements-textPrimary placeholder-bolt-elements-textTertiary bg-transparent`}
@@ -177,10 +241,10 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                       minHeight: TEXTAREA_MIN_HEIGHT,
                       maxHeight: TEXTAREA_MAX_HEIGHT,
                     }}
-                    placeholder={uploadedImage ? "Add commands for the uploaded image..." : "How can BuildFriend help you today?"}
+                    placeholder={uploadedImage ? "Add specific instructions for code generation (optional)..." : "How can BuildFriend help you today?"}
                     translate="no"
                   />
-                  {uploadedImage && (
+                  {uploadedImage && !imagePreview && (
                     <div className="px-4 pb-2 text-sm text-bolt-elements-textSecondary flex items-center">
                       <span className="i-lucide:image mr-2"></span>
                       <span>Image uploaded: {uploadedImage.name}</span>
@@ -198,10 +262,13 @@ export const BaseChat = React.forwardRef<HTMLDivElement, BaseChatProps>(
                     {() => (
                       <SendButton
                         show={(input.length > 0 || uploadedImage !== null) || isStreaming}
-                        isStreaming={isStreaming}
+                        isStreaming={isStreaming || processingImage}
                         onClick={(event) => {
                           if (isStreaming) {
                             handleStop?.();
+                            return;
+                          }
+                          if (processingImage) {
                             return;
                           }
                           handleSendMessage(event);
