@@ -115,7 +115,7 @@ const analyzeColors = (
   let backgroundColor = `rgb(${topLeft[0]}, ${topLeft[1]}, ${topLeft[2]})`;
 
   const isGradient = colorDistance(topLeft, bottomRight) > 30;
-  let gradientColors = [];
+  let gradientColors: string[] = [];
 
   if (isGradient) {
     gradientColors = [
@@ -258,6 +258,16 @@ const detectUIElements = async ({
   contours.delete();
   hierarchy.delete();
 
+  let gradientElements: UIElement[] = gradientColors.map((color) => ({
+    type: "color",
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    color: color,
+  }));
+
+
   if (deviceElement) {
     if (gradientColors.length > 0) {
       deviceElement.backgroundColor = "gradient";
@@ -271,7 +281,14 @@ const detectUIElements = async ({
           height: height,
           color: "multiple",
           confidence: 0.9,
-          children: gradientColors.map((color) => ({ type: "color", color })),
+          children: gradientColors.map((color) => ({
+            type: "color",
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            color: color,
+          })),
         },
       ];
       return [deviceElement];
